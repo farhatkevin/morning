@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Morning</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Morning">
+<style>
+/* Written for Safari 12 on old iPads: no flex gap, no CSS grid tricks, no web fonts. */
+html, body { margin: 0; padding: 0; height: 100%; background: #FAF8F3; color: #1B1D20;
+  font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; }
+a { color: #1B1D20; text-decoration: none; display: block; }
+.wrap { box-sizing: border-box; min-height: 100%; padding: 40px 44px; display: -webkit-flex; display: flex; }
+.left { width: 300px; -webkit-flex-shrink: 0; flex-shrink: 0; margin-right: 48px; }
+.right { -webkit-flex: 1; flex: 1; min-width: 0; }
+.label { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: #62676D; font-weight: 600; }
+.accent { color: #A65F00; }
+.day { font-size: 15px; }
+.date { font-size: 22px; color: #4A4F55; margin-top: 4px; }
+.clock { font-size: 112px; line-height: 1; font-weight: 200; letter-spacing: -4px; margin-top: 10px; }
+.block { border-top: 1px solid #DEDAD1; padding-top: 22px; margin-top: 28px; }
+.temp-row { margin-top: 6px; }
+.temp { font-size: 52px; font-weight: 300; line-height: 1.1; display: inline-block; margin-right: 14px; }
+.cond { font-size: 18px; color: #4A4F55; display: inline-block; }
+.sub { font-size: 15px; color: #62676D; margin-top: 6px; }
+.concept-title { font-size: 20px; font-weight: 600; line-height: 1.25; margin-top: 8px; }
+.body { font-size: 15px; line-height: 1.45; color: #4A4F55; margin-top: 8px; }
+.head { overflow: hidden; }
+.head .label { float: left; }
+.updated { float: right; font-size: 13px; color: #62676D; }
+.item { border-top: 1px solid #DEDAD1; padding-top: 16px; margin-top: 20px; }
+.src { font-size: 13px; color: #62676D; }
+.title { font-size: 21px; font-weight: 600; line-height: 1.25; margin-top: 5px; }
+.sum { font-size: 15px; line-height: 1.45; color: #4A4F55; margin-top: 5px; }
+@media (orientation: portrait) {
+  .wrap { display: block; }
+  .left { width: auto; margin-right: 0; margin-bottom: 36px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="left">
+    <div class="label accent day" id="day">&nbsp;</div>
+    <div class="date" id="date">&nbsp;</div>
+    <div class="clock" id="clock">&nbsp;</div>
+
+    <div class="block">
+      <div class="label" id="wxLabel">Weather</div>
+      <div class="temp-row"><span class="temp" id="wxTemp">--&deg;</span><span class="cond" id="wxCond"></span></div>
+      <div class="sub" id="wxSub">&nbsp;</div>
+    </div>
+
+    <div class="block" id="conceptBlock" style="display:none">
+      <div class="label">Concept to review</div>
+      <div class="concept-title" id="conceptTitle"></div>
+      <div class="body" id="conceptBody"></div>
+    </div>
+  </div>
+
+  <div class="right">
+    <div class="head">
+      <div class="label accent">Worth reading today</div>
+      <div class="updated" id="updated"></div>
+    </div>
+    <div id="items"></div>
+  </div>
+</div>
+
+<script>
+/* Plain ES5 on purpose, so it runs on iOS 12 Safari. */
+(function () {
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+    'September', 'October', 'November', 'December'];
+  var WX = { 0: 'Clear', 1: 'Mostly clear', 2: 'Partly cloudy', 3: 'Overcast', 45: 'Fog', 48: 'Fog',
+    51: 'Light drizzle', 53: 'Drizzle', 55: 'Heavy drizzle', 56: 'Freezing drizzle', 57: 'Freezing drizzle',
+    61: 'Light rain', 63: 'Rain', 65: 'Heavy rain', 66: 'Freezing rain', 67: 'Freezing rain',
+    71: 'Light snow', 73: 'Snow', 75: 'Heavy snow', 77: 'Snow grains',
+    80: 'Light showers', 81: 'Showers', 82: 'Heavy showers', 85: 'Snow showers', 86: 'Snow showers',
+    95: 'Thunderstorm', 96: 'Thunderstorm', 99: 'Thunderstorm' };
+
+  function el(id) { return document.getElementById(id); }
+  function setText(id, text) { el(id).textContent = text; }
+
+  function tick() {
+    var now = new Date();
+    var h = now.getHours() % 12;
+    if (h === 0) { h = 12; }
+    var m = now.getMinutes();
+    setText('clock', h + ':' + (m < 10 ? '0' + m : m));
+    setText('day', DAYS[now.getDay()]);
+    setText('date', MONTHS[now.getMonth()] + ' ' + now.getDate());
+  }
+
+  function getJSON(url, done) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', url, true);
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) { return; }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        var data = null;
+        try { data = JSON.parse(xhr.responseText); } catch (e) { data = null; }
+        done(data);
+      } else {
+        done(null);
+      }
+    };
+    xhr.send();
+  }
+
+  function loadWeather(place) {
+    if (!place || typeof place.latitude !== 'number') { return; }
+    setText('wxLabel', 'Weather \u00B7 ' + (place.name || ''));
+    var unit = place.unit === 'celsius' ? 'celsius' : 'fahrenheit';
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + place.latitude +
+      '&longitude=' + place.longitude +
+      '&current_weather=true&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
+      '&temperature_unit=' + unit + '&timezone=auto&forecast_days=1';
+    getJSON(url, function (d) {
+      if (!d || !d.current_weather) { return; }
+      setText('wxTemp', Math.round(d.current_weather.temperature) + '\u00B0');
+      setText('wxCond', WX[d.current_weather.weathercode] || '');
+      if (d.daily && d.daily.temperature_2m_max) {
+        var parts = ['High ' + Math.round(d.daily.temperature_2m_max[0]) + '\u00B0',
+          'Low ' + Math.round(d.daily.temperature_2m_min[0]) + '\u00B0'];
+        var rain = d.daily.precipitation_probability_max;
+        if (rain && rain[0] !== null && rain[0] !== undefined) { parts.push('Rain ' + rain[0] + '%'); }
+        setText('wxSub', parts.join(' \u00B7 '));
+      }
+    });
+  }
+
+  function render(data) {
+    if (!data) { return; }
+    setText('updated', data.updated ? 'Updated ' + data.updated : '');
+
+    var box = el('items');
+    while (box.firstChild) { box.removeChild(box.firstChild); }
+    var list = data.articles || [];
+    for (var i = 0; i < list.length; i++) {
+      var a = document.createElement('a');
+      a.className = 'item';
+      /* Only http(s) links are used; anything else is dropped. */
+      if (/^https?:\/\//.test(list[i].url || '')) { a.href = list[i].url; }
+      var fields = [['src', list[i].source], ['title', list[i].title], ['sum', list[i].summary]];
+      for (var j = 0; j < fields.length; j++) {
+        var div = document.createElement('div');
+        div.className = fields[j][0];
+        div.textContent = fields[j][1] || '';
+        a.appendChild(div);
+      }
+      box.appendChild(a);
+    }
+
+    if (data.concept && data.concept.title) {
+      el('conceptBlock').style.display = 'block';
+      setText('conceptTitle', data.concept.title);
+      setText('conceptBody', data.concept.body || '');
+    }
+    loadWeather(data.weather);
+  }
+
+  function refresh() {
+    /* The timestamp stops old Safari from showing yesterday's cached file. */
+    getJSON('data.json?t=' + new Date().getTime(), render);
+  }
+
+  tick();
+  refresh();
+  setInterval(tick, 10000);
+  setInterval(refresh, 15 * 60 * 1000);
+})();
+</script>
+</body>
+</html>

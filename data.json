@@ -1,0 +1,34 @@
+{
+  "updated": "Dec 20",
+  "weather": { "name": "Seattle", "latitude": 47.61, "longitude": -122.33, "unit": "fahrenheit" },
+  "concept": {
+    "title": "Generalized advantage estimation",
+    "body": "One knob, λ, blends short and long n-step returns to trade bias against variance in the advantage estimate."
+  },
+  "articles": [
+    {
+      "source": "Transformer Circuits · Interpretability",
+      "title": "Interpretability team posts a priorities update",
+      "summary": "Focus moves to work that helps safety within 6 to 18 months, including monitoring as black-box methods weaken.",
+      "url": "https://transformer-circuits.pub/2026/priorities-update/"
+    },
+    {
+      "source": "The Batch · Issue 384",
+      "title": "GPT-6.3 Astra arrives, and the TRACE Act",
+      "summary": "OpenAI's first GPT-6.3 model shipped December 11. A new bill would require registration to download many leading models.",
+      "url": "https://www.deeplearning.ai/the-batch/issue-384"
+    },
+    {
+      "source": "The Neuron · Benchmarks",
+      "title": "Meta FAIR releases Mini-Frontier-Lab",
+      "summary": "An open-source benchmark of 29 tasks drawn from the work of advanced AI research labs.",
+      "url": "https://www.theneuron.ai/digest/everything-that-happened-in-ai-today-december-7-2026/"
+    },
+    {
+      "source": "ZURB Radar · Safety",
+      "title": "One neuron can switch off a model's refusals",
+      "summary": "Apple researchers report the effect across seven models, from 1.7B to 70B parameters.",
+      "url": "https://radar.zurb.com/article/you-can-see-inside-the-model-now-you-still-cant-trust-it"
+    }
+  ]
+}
